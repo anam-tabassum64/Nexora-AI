@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: nexora_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: anam
+      POSTGRES_DB: nexora_crm
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nexora_crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nexora_backend
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://postgres:anam@postgres:5432/nexora_crm
+      - ENVIRONMENT=production
+      - SECRET_KEY=nexora-secret-key-super-secure-production-ready-32bytes-min
+      - GEMINI_API_KEY=AQ.Ab8RN6JQ9TMDNoSB4W4ol5_xnz8D66W3W-nNlyTnj_f4Qy01g
+      - OPENAI_API_KEY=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
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nexora_frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  postgres_data:
